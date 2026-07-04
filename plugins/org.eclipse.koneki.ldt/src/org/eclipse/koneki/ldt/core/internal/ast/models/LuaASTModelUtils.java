@@ -79,6 +79,9 @@ public final class LuaASTModelUtils {
 	 */
 	public static TypeDef getTypeDef(IType type) {
 		LuaSourceRoot luaSourceRoot = getLuaSourceRoot(type.getSourceModule());
+		if (luaSourceRoot == null || luaSourceRoot.getFileapi() == null) {
+			return null;
+		}
 		LuaFileAPI fileapi = luaSourceRoot.getFileapi();
 		return fileapi.getTypes().get(type.getElementName());
 	}
@@ -92,11 +95,20 @@ public final class LuaASTModelUtils {
 		IModelElement parent = field.getParent();
 		if (parent instanceof IType) {
 			RecordTypeDef typeDef = (RecordTypeDef) getTypeDef((IType) parent);
+			if (typeDef == null) {
+				return null;
+			}
 			return typeDef.getFields().get(field.getElementName());
 		} else if (parent instanceof ISourceModule) {
 			LuaSourceRoot luaSourceRoot = getLuaSourceRoot((ISourceModule) parent);
+			if (luaSourceRoot == null) {
+				return null;
+			}
 			try {
 				if (Flags.isPrivate(field.getFlags())) {
+					if (luaSourceRoot.getInternalContent() == null || luaSourceRoot.getInternalContent().getContent() == null) {
+						return null;
+					}
 					List<LocalVar> localVars = luaSourceRoot.getInternalContent().getContent().getLocalVars();
 					for (LocalVar localVar : localVars) {
 						if (localVar.getVar().getName().equals(field.getElementName()))
@@ -104,6 +116,9 @@ public final class LuaASTModelUtils {
 					}
 				} else {
 
+					if (luaSourceRoot.getFileapi() == null) {
+						return null;
+					}
 					return luaSourceRoot.getFileapi().getGlobalvars().get(field.getElementName());
 				}
 			} catch (ModelException e) {
@@ -123,11 +138,20 @@ public final class LuaASTModelUtils {
 		IModelElement parent = method.getParent();
 		if (parent instanceof IType) {
 			RecordTypeDef typeDef = (RecordTypeDef) getTypeDef((IType) parent);
+			if (typeDef == null) {
+				return null;
+			}
 			return typeDef.getFields().get(method.getElementName());
 		} else if (parent instanceof ISourceModule) {
 			LuaSourceRoot luaSourceRoot = getLuaSourceRoot((ISourceModule) parent);
+			if (luaSourceRoot == null) {
+				return null;
+			}
 			try {
 				if (Flags.isPrivate(method.getFlags())) {
+					if (luaSourceRoot.getInternalContent() == null || luaSourceRoot.getInternalContent().getContent() == null) {
+						return null;
+					}
 					List<LocalVar> localVars = luaSourceRoot.getInternalContent().getContent().getLocalVars();
 					for (LocalVar localVar : localVars) {
 						if (localVar.getVar().getName().equals(method.getElementName()))
@@ -135,6 +159,9 @@ public final class LuaASTModelUtils {
 					}
 				} else {
 
+					if (luaSourceRoot.getFileapi() == null) {
+						return null;
+					}
 					return luaSourceRoot.getFileapi().getGlobalvars().get(method.getElementName());
 				}
 			} catch (ModelException e) {

@@ -100,13 +100,19 @@ public class LuaSourceParser extends AbstractSourceParser {
 	 */
 	@Override
 	public IModuleDeclaration parse(IModuleSource input, IProblemReporter reporter) {
-		LuaSourceRoot module = new LuaSourceRoot(input.getSourceContents().length());
+		final String sourceContents = getSourceContents(input);
+		final String source = sourceContents == null ? "" : sourceContents; //$NON-NLS-1$
+		LuaSourceRoot module = new LuaSourceRoot(source.length());
+		if (input == null || sourceContents == null) {
+			module.setProblem(1, 1, 0, "This file probably contains a syntax error."); //$NON-NLS-1$
+			reportProblem(input, reporter, module);
+			return module;
+		}
 
 		synchronized (LuaSourceParser.class) {
 			try {
 
 				// Build AST
-				final String source = input.getSourceContents();
 				module = astBuilder.buildAST(source);
 
 				/*
@@ -131,10 +137,10 @@ public class LuaSourceParser extends AbstractSourceParser {
 			// CHECKSTYLE:OFF
 			catch (final Exception e) {
 				// CHECKSTYLE:ON
-				Activator.logWarning(NLS.bind("Unable to parse file {0}.", input.getFileName()), e); //$NON-NLS-1$
+				Activator.logWarning(NLS.bind("Unable to parse file {0}.", getFileName(input)), e); //$NON-NLS-1$
 				// the module is probably on error.
 				if (module == null)
-					module = new LuaSourceRoot(input.getSourceContents().length());
+					module = new LuaSourceRoot(source.length());
 				module.setProblem(1, 1, 0, "This file probably contains a syntax error."); //$NON-NLS-1$
 			}
 
@@ -142,25 +148,76 @@ public class LuaSourceParser extends AbstractSourceParser {
 			if (module != null) {
 				// if module contains a syntax error
 				if (module.hasError()) {
-					// add error to repoter
-					final DefaultProblem problem = module.getProblem();
-					problem.setOriginatingFileName(input.getFileName());
-					reporter.reportProblem(problem);
+					// add error to reporter
+					reportProblem(input, reporter, module);
 
 					// use AST in cache
-					if (input.getModelElement() != null) {
-						final LuaSourceRoot cached = (LuaSourceRoot) cache.get(input.getModelElement());
+					IModelElement modelElement = getModelElement(input);
+					if (modelElement != null) {
+						final LuaSourceRoot cached = (LuaSourceRoot) cache.get(modelElement);
 						if (cached != null) {
 							cached.setError(true);
 							return cached;
 						}
 					}
-				} else if (input.getModelElement() != null) {
+				} else {
 					// if there are no error, put the new AST in cache
-					cache.put(input.getModelElement(), module);
+					IModelElement modelElement = getModelElement(input);
+					if (modelElement != null) {
+						cache.put(modelElement, module);
+					}
 				}
 			}
 		}
 		return module;
+	}
+
+	private String getSourceContents(final IModuleSource input) {
+		if (input == null) {
+			return null;
+		}
+		try {
+			return input.getSourceContents();
+		} catch (RuntimeException e) {
+			Activator.logWarning(NLS.bind("Unable to read source contents for {0}.", getFileName(input)), e); //$NON-NLS-1$
+			return null;
+		}
+	}
+
+	private String getFileName(final IModuleSource input) {
+		if (input == null) {
+			return "<unknown>"; //$NON-NLS-1$
+		}
+		try {
+			if (input.getFileName() == null) {
+				return "<unknown>"; //$NON-NLS-1$
+			}
+			return input.getFileName();
+		} catch (RuntimeException e) {
+			return "<unknown>"; //$NON-NLS-1$
+		}
+	}
+
+	private IModelElement getModelElement(final IModuleSource input) {
+		if (input == null) {
+			return null;
+		}
+		try {
+			return input.getModelElement();
+		} catch (RuntimeException e) {
+			Activator.logWarning(NLS.bind("Unable to read model element for {0}.", getFileName(input)), e); //$NON-NLS-1$
+			return null;
+		}
+	}
+
+	private void reportProblem(final IModuleSource input, final IProblemReporter reporter, final LuaSourceRoot module) {
+		if (reporter == null || module == null) {
+			return;
+		}
+		final DefaultProblem problem = module.getProblem();
+		if (problem != null) {
+			problem.setOriginatingFileName(getFileName(input));
+			reporter.reportProblem(problem);
+		}
 	}
 }

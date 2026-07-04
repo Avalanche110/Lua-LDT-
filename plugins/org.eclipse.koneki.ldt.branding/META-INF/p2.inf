@@ -1,3 +1,2 @@
-instructions.configure=\
-	  addRepository(type:0,location:http${#58}//download.eclipse.org/koneki/releases/stable);\
-	  addRepository(type:1,location:http${#58}//download.eclipse.org/koneki/releases/stable);
+# Patched standalone products must not register the retired public Koneki
+# update site. Updates are delivered through controlled patched builds.

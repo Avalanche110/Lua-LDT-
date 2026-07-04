@@ -96,7 +96,8 @@ public class LuaEditor extends ScriptEditor {
 	@Override
 	protected void doSelectionChanged(SelectionChangedEvent event) {
 		// TODO BUG_ECLIPSE ???? 360693
-		if (getPreferenceStore().getBoolean(PreferenceConstants.EDITOR_SYNC_OUTLINE_ON_CURSOR_MOVE))
+		IPreferenceStore preferenceStore = getPreferenceStore();
+		if (preferenceStore != null && preferenceStore.getBoolean(PreferenceConstants.EDITOR_SYNC_OUTLINE_ON_CURSOR_MOVE))
 			super.doSelectionChanged(event);
 	}
 

@@ -66,6 +66,9 @@ public final class LuaScriptTemplateVariables {
 	}
 
 	private static ISourceModule getSourceModule(TemplateContext context) {
+		if (!(context instanceof IScriptTemplateContext)) {
+			return null;
+		}
 		return ((IScriptTemplateContext) context).getSourceModule();
 	}
 }

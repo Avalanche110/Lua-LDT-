@@ -71,6 +71,9 @@ public abstract class AbstractMetaLuaModule extends AbstractLuaModule {
 		if (regular.isFile() && regular.exists()) {
 			final String fileNameWithoutExtension = fileName.substring(0, fileName.lastIndexOf('.'));
 			final File build = new File(folder, fileNameWithoutExtension + ".luac"); //$NON-NLS-1$
+			if (build.isFile() && build.lastModified() >= regular.lastModified()) {
+				return;
+			}
 			// Compile metalua lib
 			final StringBuffer command = new StringBuffer("require 'metalua.package'\n"); //$NON-NLS-1$
 			command.append("local mlc = require ('metalua.compiler').new()\n"); //$NON-NLS-1$
@@ -82,8 +85,31 @@ public abstract class AbstractMetaLuaModule extends AbstractLuaModule {
 			command.append("local file = io.open([["); //$NON-NLS-1$
 			command.append(build.getPath());
 			command.append("]], 'wb') file:write(bin) file:close()\n"); //$NON-NLS-1$
-			luastate.load(command.toString(), "libraryCompilation"); //$NON-NLS-1$
-			luastate.call(0, 0);
+			RuntimeException failure = null;
+			final int attempts = build.isFile() ? 1 : 2;
+			for (int attempt = 0; attempt < attempts; attempt++) {
+				try {
+					luastate.load(command.toString(), "libraryCompilation"); //$NON-NLS-1$
+					luastate.call(0, 0);
+					return;
+				} catch (RuntimeException e) {
+					failure = e;
+					if (build.isFile()) {
+						Activator.logWarning(NLS.bind("Unable to refresh compiled Metalua file {0}; using existing bytecode.", fileName), e); //$NON-NLS-1$
+					} else if (attempt + 1 < attempts) {
+						Activator.logWarning(NLS.bind("Unable to compile Metalua file {0}; retrying.", fileName), e); //$NON-NLS-1$
+					} else {
+						Activator.logWarning(NLS.bind("Unable to compile Metalua file {0}.", fileName), e); //$NON-NLS-1$
+					}
+				}
+			}
+			if (build.isFile()) {
+				return;
+			} else if (failure != null) {
+				throw failure;
+			} else {
+				throw new IOException(NLS.bind("Unable to compile Metalua file {0}.", fileName)); //$NON-NLS-1$
+			}
 		}
 	}
 

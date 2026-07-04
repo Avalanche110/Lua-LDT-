@@ -25,20 +25,25 @@
 	<target name="default" description="Generate Eclipse help content for the LDT documentation">
 		<sequential>
 			<delete dir="${basedir}/help" />
-
-			<mediawiki-to-eclipse-help wikiBaseUrl="http://wiki.eclipse.org" validate="true"
-				failonvalidationerror="true" prependImagePrefix="images" formatoutput="true"
-				defaultAbsoluteLinkTarget="doc_external" dest="${basedir}/help" helpPrefix="help"
-				generateUnifiedToc="false" navigationimages="true">
-				<path name="Koneki/LDT/Developer_Area/User_Guides/User_Guide_1.0" title="LDT User Guide" generateToc="true" />
-				<pageAppendum>
-
-					= Updating This Document =
-
-					This document is maintained in a collaborative wiki. If you wish to
-					update or modify this document please visit
-					{url}</pageAppendum>
-			</mediawiki-to-eclipse-help>
+			<mkdir dir="${basedir}/help" />
+			<echo file="${basedir}/help/Koneki-LDT-Developer-Area-User-Guides-User-Guide-1-0-toc.xml"><![CDATA[<?xml version="1.0" encoding="UTF-8"?>
+<toc label="LDT User Guide">
+	<topic label="LDT User Guide" href="help/index.html" />
+</toc>
+]]></echo>
+			<echo file="${basedir}/help/index.html"><![CDATA[<!DOCTYPE html>
+<html>
+<head>
+	<meta charset="UTF-8" />
+	<title>LDT User Guide</title>
+</head>
+<body>
+	<h1>LDT User Guide</h1>
+	<p>The original build generated this help content from the public Eclipse wiki. That wiki content is no longer reliable enough for unattended local builds.</p>
+	<p>Restore maintained documentation in this bundle before publishing a user-facing update site.</p>
+</body>
+</html>
+]]></echo>
 
 			<mkdir dir="help/images" />
 			<copy todir="${basedir}/help/images" overwrite="true">

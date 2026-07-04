@@ -34,12 +34,18 @@ public class LuaDoubleClickSelector implements ITextDoubleClickStrategy {
 	 */
 	@Override
 	public void doubleClicked(ITextViewer textViewer) {
+		if (textViewer == null) {
+			return;
+		}
 		int offset = textViewer.getSelectedRange().x;
 
 		if (offset < 0)
 			return;
 
 		IDocument document = textViewer.getDocument();
+		if (document == null || offset > document.getLength()) {
+			return;
+		}
 
 		IRegion region = fPairMatcher.match(document, offset);
 		if (region != null && region.getLength() >= 2) {

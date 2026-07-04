@@ -25,6 +25,9 @@ public class LuaDocumentorCommentAutoEditStrategy extends DefaultIndentLineAutoE
 	private Pattern linePortionToDuplicatePattern = Pattern.compile("(\\s*).*--(\\s*)"); //$NON-NLS-1$
 
 	public void customizeDocumentCommand(IDocument d, DocumentCommand c) {
+		if (d == null || c == null || c.offset < 0 || c.offset > d.getLength()) {
+			return;
+		}
 		if (c.length == 0 && c.text != null && TextUtilities.endsWith(d.getLegalLineDelimiters(), c.text) != -1) {
 			// 'RETURN' has been pressed, with no text selected
 			try {

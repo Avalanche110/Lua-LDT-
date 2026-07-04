@@ -63,9 +63,12 @@ public class LuaDocumentorTemplateCompletionProcessor extends ScriptTemplateComp
 	}
 
 	protected String extractPrefix(ITextViewer viewer, int offset) {
+		if (viewer == null) {
+			return ""; //$NON-NLS-1$
+		}
 		int i = offset;
 		IDocument document = viewer.getDocument();
-		if (i > document.getLength())
+		if (document == null || i < 0 || i > document.getLength())
 			return ""; //$NON-NLS-1$
 
 		try {

@@ -92,7 +92,8 @@ public class Activator extends AbstractUIPlugin {
 	 * @param status
 	 */
 	public static void log(final IStatus status) {
-		getDefault().getLog().log(status);
+		if (getDefault() != null)
+			getDefault().getLog().log(status);
 	}
 
 	/**
@@ -105,7 +106,7 @@ public class Activator extends AbstractUIPlugin {
 	 */
 	public static void logError(final String message, final Throwable throwable) {
 		IStatus status = new Status(IStatus.ERROR, PLUGIN_ID, message, throwable);
-		getDefault().getLog().log(status);
+		log(status);
 	}
 
 	/**
@@ -116,7 +117,7 @@ public class Activator extends AbstractUIPlugin {
 	 */
 	public static void logWarning(final String message) {
 		IStatus status = new Status(IStatus.WARNING, PLUGIN_ID, message);
-		getDefault().getLog().log(status);
+		log(status);
 	}
 
 	/**
@@ -129,7 +130,7 @@ public class Activator extends AbstractUIPlugin {
 	 */
 	public static void logWarning(final String message, final Throwable throwable) {
 		IStatus status = new Status(IStatus.WARNING, PLUGIN_ID, message, throwable);
-		getDefault().getLog().log(status);
+		log(status);
 	}
 
 }

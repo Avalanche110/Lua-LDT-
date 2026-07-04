@@ -11,6 +11,7 @@
 package org.eclipse.koneki.ldt.ui.internal.editor.text;
 
 import java.io.IOException;
+import java.io.Reader;
 
 import org.eclipse.dltk.core.IModelElement;
 import org.eclipse.dltk.internal.ui.text.HTMLPrinter;
@@ -22,6 +23,7 @@ import org.eclipse.dltk.ui.documentation.IScriptDocumentationTitleAdapter;
 import org.eclipse.dltk.ui.documentation.ScriptDocumentationAccess;
 import org.eclipse.jface.resource.ImageDescriptor;
 import org.eclipse.jface.text.IInformationControlCreator;
+import org.eclipse.koneki.ldt.ui.internal.Activator;
 import org.eclipse.koneki.ldt.ui.internal.LuaDocumentationHelper;
 
 @SuppressWarnings("restriction")
@@ -68,6 +70,9 @@ public class LuaDocumentationHover extends DocumentationHover {
 		String htmlContent = null;
 
 		// no result
+		if (result == null) {
+			return null;
+		}
 		int nResults = result.length;
 		if (nResults == 0)
 			return null;
@@ -77,10 +82,19 @@ public class LuaDocumentationHover extends DocumentationHover {
 			Object element = result[0];
 
 			// try to get documentation
-			IDocumentationResponse response = ScriptDocumentationAccess.getDocumentation(nature, element, TITLE_ADAPTER);
+			IDocumentationResponse response;
+			try {
+				response = ScriptDocumentationAccess.getDocumentation(nature, element, TITLE_ADAPTER);
+			} catch (RuntimeException e) {
+				Activator.logWarning("Documentation hover failed", e); //$NON-NLS-1$
+				return null;
+			}
 			if (response != null) {
 				try {
-					htmlContent = HTMLPrinter.read(response.getReader());
+					Reader reader = response.getReader();
+					if (reader != null) {
+						htmlContent = HTMLPrinter.read(reader);
+					}
 				} catch (IOException e) {
 					return null;
 				}
@@ -88,11 +102,7 @@ public class LuaDocumentationHover extends DocumentationHover {
 
 			// if no documentation, don't display any tooltip
 			if (htmlContent == null || htmlContent.isEmpty()) {
-				// TODO BUG_ECLIPSE 399414 and/or 399468
-				// Because DLTK have a default tooltip really hard to remove, the only way to
-				// don't have a tooltip is to kill the thread responsible to display the hover by throwing an exception.
-				throw new RuntimeException("Exception to avoid to create a tooltip, currently a workaround for dltk"); //$NON-NLS-1$
-				// return null;
+				return null;
 			}
 			return LuaDocumentationHelper.generatePage(htmlContent);
 		}

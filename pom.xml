@@ -12,7 +12,7 @@
 		<module>plugins</module>
 		<module>features</module>
 		<module>tests</module>
-		<!-- <module>repository</module> -->
+		<module>repository</module>
 	</modules>
 
 	<properties>
@@ -100,9 +100,14 @@
 			<url>${eclipse-site}</url>
 		</repository>
 		<repository>
-			<id>wikitext</id>
+			<id>dltk-4.0-stable</id>
 			<layout>p2</layout>
-			<url>http://download.eclipse.org/tools/mylyn/update/weekly</url>
+			<url>http://download.eclipse.org/technology/dltk/updates-dev/4.0-stable/</url>
+		</repository>
+		<repository>
+			<id>tm-3.4</id>
+			<layout>p2</layout>
+			<url>file:/C:/Users/Avala/OneDrive/Documents/Codex/.tools/eclipse-p2/tm-repo-3.4.1</url>
 		</repository>
 	</repositories>
 

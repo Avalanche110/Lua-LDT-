@@ -53,7 +53,7 @@ public class LuaBracketInserter extends BracketInserter {
 	@Override
 	public void verifyKey(final VerifyEvent event) {
 		// Early pruning to slow down normal typing as little as possible
-		if (!event.doit || this.editor.getInsertMode() != ScriptEditor.SMART_INSERT)
+		if (event == null || !event.doit || this.editor.getInsertMode() != ScriptEditor.SMART_INSERT)
 			return;
 		// Do not process if character is not handled or if auto insert has been disabled from preference
 		switch (event.character) {
@@ -92,10 +92,22 @@ public class LuaBracketInserter extends BracketInserter {
 		 * Retrieve insertion information
 		 */
 		final ISourceViewer sourceViewer = this.editor.getScriptSourceViewer();
+		if (sourceViewer == null) {
+			return;
+		}
 		final IDocument document = sourceViewer.getDocument();
+		if (document == null) {
+			return;
+		}
 		final Point selection = sourceViewer.getSelectedRange();
+		if (selection == null) {
+			return;
+		}
 		final int offset = selection.x;
 		final int length = selection.y;
+		if (offset < 0 || length < 0 || offset > document.getLength() || offset + length > document.getLength()) {
+			return;
+		}
 		try {
 			if (!validatePartitioning(document, offset, ILuaPartitions.LUA_PARTITIONING)) {
 				return;
@@ -105,6 +117,9 @@ public class LuaBracketInserter extends BracketInserter {
 			Activator.logWarning(MessageFormat.format("Problem when trying to do autoclose for char {0}", event.character), e); //$NON-NLS-1$
 			return;
 		} catch (BadPositionCategoryException e) {
+			Activator.logWarning(MessageFormat.format("Problem when trying to do autoclose for char {0}", event.character), e); //$NON-NLS-1$
+			return;
+		} catch (RuntimeException e) {
 			Activator.logWarning(MessageFormat.format("Problem when trying to do autoclose for char {0}", event.character), e); //$NON-NLS-1$
 			return;
 		}
@@ -121,7 +136,7 @@ public class LuaBracketInserter extends BracketInserter {
 	 * @return <code>true</code> if preference indicates that brackets should be auto closed
 	 */
 	private boolean isClosingBrackets() {
-		return getPreferenceStore().getBoolean(PreferenceConstants.EDITOR_CLOSE_BRACKETS);
+		return getPreferenceStore() != null && getPreferenceStore().getBoolean(PreferenceConstants.EDITOR_CLOSE_BRACKETS);
 	}
 
 	/**
@@ -130,7 +145,7 @@ public class LuaBracketInserter extends BracketInserter {
 	 * @return <code>true</code> if preference indicates that strings should be auto closed
 	 */
 	private boolean isClosingStrings() {
-		return getPreferenceStore().getBoolean(PreferenceConstants.EDITOR_CLOSE_STRINGS);
+		return getPreferenceStore() != null && getPreferenceStore().getBoolean(PreferenceConstants.EDITOR_CLOSE_STRINGS);
 	}
 
 	/**
@@ -140,6 +155,6 @@ public class LuaBracketInserter extends BracketInserter {
 	 * @return <code>true</code> if preference indicates that braces should be auto closed
 	 */
 	private boolean isClosingBraces() {
-		return getPreferenceStore().getBoolean(PreferenceConstants.EDITOR_CLOSE_BRACES);
+		return getPreferenceStore() != null && getPreferenceStore().getBoolean(PreferenceConstants.EDITOR_CLOSE_BRACES);
 	}
 }

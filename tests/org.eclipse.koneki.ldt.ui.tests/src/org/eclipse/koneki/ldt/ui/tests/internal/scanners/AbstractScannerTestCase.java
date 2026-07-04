@@ -59,21 +59,14 @@ public abstract class AbstractScannerTestCase extends TestCase {
 
 		referenceString = loadReferenceString(referenceFile);
 
-		try {
-			referenceString = FileUtils.readFileToString(referenceFile);
-		} catch (IOException e) {
-			final String message = MessageFormat.format("Unable to read reference file: {0}", referenceFile); //$NON-NLS-1$
-			throw new RuntimeException(message, e);
-		}
-
 	}
 
 	protected String loadInputString(File inputFile2) {
-		return loadString(inputFile2);
+		return normalizeLineSeparators(loadString(inputFile2));
 	}
 
 	protected String loadReferenceString(File referenceFile2) {
-		return loadString(referenceFile2);
+		return normalizeLineSeparators(loadString(referenceFile2));
 	}
 
 	private String loadString(File file) {
@@ -81,10 +74,14 @@ public abstract class AbstractScannerTestCase extends TestCase {
 		try {
 			fileInString = FileUtils.readFileToString(file);
 		} catch (IOException e) {
-			final String message = MessageFormat.format("Unable to read source file: {0}", inputFile.getAbsolutePath()); //$NON-NLS-1$
+			final String message = MessageFormat.format("Unable to read source file: {0}", file.getAbsolutePath()); //$NON-NLS-1$
 			throw new RuntimeException(message, e);
 		}
 		return fileInString;
+	}
+
+	private String normalizeLineSeparators(String value) {
+		return value.replace("\r\n", "\n").replace('\r', '\n'); //$NON-NLS-1$ //$NON-NLS-2$
 	}
 
 	@Test

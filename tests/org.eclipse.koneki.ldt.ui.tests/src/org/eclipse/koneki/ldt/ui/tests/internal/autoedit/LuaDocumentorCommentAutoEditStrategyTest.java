@@ -184,6 +184,25 @@ public class LuaDocumentorCommentAutoEditStrategyTest extends TestCase {
 		assertEquals(expected.toString(), document.get());
 	}
 
+	public void testInvalidCommandInputsAreIgnored() {
+		LuaDocumentorCommentAutoEditStrategy strategy = new LuaDocumentorCommentAutoEditStrategy();
+		IDocument document = createDocument("--"); //$NON-NLS-1$
+		DocumentCommand command = createCommand(ENTER, 0);
+
+		strategy.customizeDocumentCommand(null, command);
+		assertEquals(ENTER, command.text);
+
+		strategy.customizeDocumentCommand(document, null);
+
+		command = createCommand(ENTER, -1);
+		strategy.customizeDocumentCommand(document, command);
+		assertEquals(ENTER, command.text);
+
+		command = createCommand(ENTER, document.getLength() + 1);
+		strategy.customizeDocumentCommand(document, command);
+		assertEquals(ENTER, command.text);
+	}
+
 	private static int getEndOfLineOffset(IDocument d, int line) throws BadLocationException {
 		IRegion line1 = d.getLineInformation(line);
 		return line1.getOffset() + line1.getLength();

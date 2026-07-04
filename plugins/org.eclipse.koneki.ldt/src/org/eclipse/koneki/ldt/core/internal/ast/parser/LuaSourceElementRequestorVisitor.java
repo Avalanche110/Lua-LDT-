@@ -29,6 +29,7 @@ import org.eclipse.koneki.ldt.core.internal.ast.models.api.LuaFileAPI;
 import org.eclipse.koneki.ldt.core.internal.ast.models.api.Parameter;
 import org.eclipse.koneki.ldt.core.internal.ast.models.api.PrimitiveTypeRef;
 import org.eclipse.koneki.ldt.core.internal.ast.models.api.RecordTypeDef;
+import org.eclipse.koneki.ldt.core.internal.ast.models.api.TypeRef;
 import org.eclipse.koneki.ldt.core.internal.ast.models.api.TypeDef;
 import org.eclipse.koneki.ldt.core.internal.ast.models.file.Block;
 
@@ -72,6 +73,9 @@ public class LuaSourceElementRequestorVisitor extends SourceElementRequestVisito
 	}
 
 	public boolean visit(LuaFileAPI luaAPI) throws Exception {
+		if (luaAPI == null) {
+			return false;
+		}
 		luafileapi = luaAPI;
 		return true;
 	}
@@ -85,6 +89,9 @@ public class LuaSourceElementRequestorVisitor extends SourceElementRequestVisito
 	}
 
 	public boolean visit(Block block) throws Exception {
+		if (block == null) {
+			return false;
+		}
 		if (firstBlock == null) {
 			firstBlock = block;
 			return true;
@@ -93,8 +100,13 @@ public class LuaSourceElementRequestorVisitor extends SourceElementRequestVisito
 	}
 
 	public boolean visit(Item item) throws Exception {
+		if (this.fRequestor == null || !hasName(item)) {
+			return false;
+		}
 		// an item could be transform in a method or a field
-		TypeDef resolvedType = LuaASTUtils.resolveTypeLocaly(luafileapi, item);
+		TypeDef resolvedType = resolveTypeLocaly(item);
+		final int nameStart = sourceStart(item);
+		final int sourceEnd = sourceEnd(item, nameStart);
 
 		if (resolvedType instanceof FunctionTypeDef) {
 			// we manage a METHOD
@@ -106,32 +118,22 @@ public class LuaSourceElementRequestorVisitor extends SourceElementRequestVisito
 			String[] parametersName = new String[params.size()];
 			for (int i = 0; i < params.size(); i++) {
 				Parameter param = (Parameter) params.get(i);
-				parametersName[i] = param.getName();
+				parametersName[i] = param == null || param.getName() == null ? "" : param.getName(); //$NON-NLS-1$
 			}
 
 			// set METHOD information
 			methodInfo.name = item.getName();
 			methodInfo.parameterNames = parametersName;
-			methodInfo.nameSourceStart = item.sourceStart();
-			methodInfo.nameSourceEnd = item.sourceEnd() - 1;
-			methodInfo.declarationStart = item.sourceStart();
+			methodInfo.nameSourceStart = nameStart;
+			methodInfo.nameSourceEnd = nameEnd(sourceEnd, nameStart);
+			methodInfo.declarationStart = nameStart;
 
 			// calculate modifiers
-			int modifiers = 0; // define kind modifier
-			// define visibility
-			if (LuaASTUtils.isLocal(item)) {
-				modifiers |= Declaration.AccPrivate;
-			} else if (LuaASTUtils.isModuleTypeField(luafileapi, item)) {
-				modifiers |= Declaration.AccModule;
-			} else if (LuaASTUtils.isGlobal(item) || LuaASTUtils.isTypeField(item)) {
-				modifiers |= Declaration.AccPublic;
-			}
-			methodInfo.modifiers = modifiers;
+			methodInfo.modifiers = getItemModifiers(item);
 
 			// store method info
 			this.fRequestor.enterMethod(methodInfo);
-			int declarationEnd = item.sourceEnd();
-			this.fRequestor.exitMethod(declarationEnd);
+			this.fRequestor.exitMethod(sourceEnd);
 			return true;
 		} else {
 			// we manage a FIELD
@@ -139,63 +141,112 @@ public class LuaSourceElementRequestorVisitor extends SourceElementRequestVisito
 
 			// set FIELD information
 			fieldinfo.name = item.getName();
-			fieldinfo.nameSourceStart = item.sourceStart();
-			fieldinfo.nameSourceEnd = item.sourceEnd() - 1;
-			fieldinfo.declarationStart = item.sourceStart();
+			fieldinfo.nameSourceStart = nameStart;
+			fieldinfo.nameSourceEnd = nameEnd(sourceEnd, nameStart);
+			fieldinfo.declarationStart = nameStart;
 
 			// calculate modifiers
-			int modifiers = 0; // define kind modifier
-			// define visibility
-			if (LuaASTUtils.isLocal(item)) {
-				modifiers |= Declaration.AccPrivate;
-			} else if (LuaASTUtils.isModuleTypeField(luafileapi, item)) {
-				modifiers |= Declaration.AccModule;
-			} else if (LuaASTUtils.isGlobal(item) || LuaASTUtils.isTypeField(item)) {
-				modifiers |= Declaration.AccPublic;
-			}
-			fieldinfo.modifiers = modifiers;
+			fieldinfo.modifiers = getItemModifiers(item);
 
 			// calculate type
-			if (item.getType() instanceof PrimitiveTypeRef || item.getType() instanceof InternalTypeRef || item.getType() instanceof ExternalTypeRef)
-				fieldinfo.type = item.getType().toReadableString();
+			fieldinfo.type = getReadableType(item);
 
 			// store field info
 			this.fRequestor.enterField(fieldinfo);
-			int declarationEnd = item.sourceEnd();
-			this.fRequestor.exitField(declarationEnd);
+			this.fRequestor.exitField(sourceEnd);
 			return true;
 		}
 	}
 
 	public boolean visit(RecordTypeDef type) throws Exception {
+		if (this.fRequestor == null || !hasName(type)) {
+			return false;
+		}
 		// create type
 		RecordTypeDef recordtype = (RecordTypeDef) type;
+		final int nameStart = sourceStart(type);
+		final int sourceEnd = sourceEnd(type, nameStart);
 
 		// set TYPE Information
 		TypeInfo typeinfo = new IElementRequestor.TypeInfo();
 		typeinfo.name = recordtype.getName();
-		typeinfo.declarationStart = type.sourceStart();
-		typeinfo.nameSourceStart = type.sourceStart();
-		typeinfo.nameSourceEnd = type.sourceEnd() - 1;
+		typeinfo.declarationStart = nameStart;
+		typeinfo.nameSourceStart = nameStart;
+		typeinfo.nameSourceEnd = nameEnd(sourceEnd, nameStart);
 
 		// calculate modifiers
-		int modifiers = 0; // define kind modifier
-		// define visibility
-		if (LuaASTUtils.isModule(luafileapi, recordtype)) {
-			modifiers |= Declaration.AccModule;
-		} else {
-			modifiers |= Declaration.AccPublic;
-		}
-		typeinfo.modifiers = modifiers;
+		typeinfo.modifiers = getTypeModifiers(recordtype);
 
 		this.fRequestor.enterType(typeinfo);
 		return true;
 	}
 
 	public boolean endvisit(RecordTypeDef type) throws Exception {
-		int declarationEnd = type.sourceEnd();
+		if (this.fRequestor == null || !hasName(type)) {
+			return false;
+		}
+		int declarationEnd = sourceEnd(type, sourceStart(type));
 		this.fRequestor.exitType(declarationEnd);
 		// this.currentRecord = null;
 		return true;
+	}
+
+	private boolean hasName(final Item item) {
+		return item != null && item.getName() != null && item.getName().length() > 0;
+	}
+
+	private boolean hasName(final RecordTypeDef type) {
+		return type != null && type.getName() != null && type.getName().length() > 0;
+	}
+
+	private TypeDef resolveTypeLocaly(final Item item) {
+		try {
+			return LuaASTUtils.resolveTypeLocaly(luafileapi, item);
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
+	private int getItemModifiers(final Item item) {
+		int modifiers = 0;
+		if (LuaASTUtils.isLocal(item)) {
+			modifiers |= Declaration.AccPrivate;
+		} else if (luafileapi != null && LuaASTUtils.isModuleTypeField(luafileapi, item)) {
+			modifiers |= Declaration.AccModule;
+		} else if (LuaASTUtils.isGlobal(item) || LuaASTUtils.isTypeField(item)) {
+			modifiers |= Declaration.AccPublic;
+		}
+		return modifiers;
+	}
+
+	private int getTypeModifiers(final RecordTypeDef recordtype) {
+		if (luafileapi != null && LuaASTUtils.isModule(luafileapi, recordtype)) {
+			return Declaration.AccModule;
+		}
+		return Declaration.AccPublic;
+	}
+
+	private String getReadableType(final Item item) {
+		TypeRef type = item.getType();
+		if (!(type instanceof PrimitiveTypeRef || type instanceof InternalTypeRef || type instanceof ExternalTypeRef)) {
+			return null;
+		}
+		try {
+			return type.toReadableString();
+		} catch (RuntimeException e) {
+			return null;
+		}
+	}
+
+	private int sourceStart(final ASTNode node) {
+		return Math.max(0, node.sourceStart());
+	}
+
+	private int sourceEnd(final ASTNode node, final int sourceStart) {
+		return Math.max(sourceStart, node.sourceEnd());
+	}
+
+	private int nameEnd(final int sourceEnd, final int sourceStart) {
+		return Math.max(sourceStart, sourceEnd - 1);
 	}
 }

@@ -84,8 +84,15 @@ public class LuaSemanticUpdateWorker extends ASTVisitor implements ISemanticHigh
 
 	public void process(IModuleSource code, ISemanticHighlightingRequestor req) {
 		this.requestor = req;
+		if (code == null || req == null) {
+			throw new AbortSemanticHighlightingException();
+		}
 		try {
-			((ModuleDeclaration) parseCode(code)).traverse(this);
+			IModuleDeclaration declaration = parseCode(code);
+			if (!(declaration instanceof ModuleDeclaration)) {
+				throw new AbortSemanticHighlightingException();
+			}
+			((ModuleDeclaration) declaration).traverse(this);
 		} catch (ModelException e) {
 			throw new AbortSemanticHighlightingException();
 			// CHECKSTYLE:OFF

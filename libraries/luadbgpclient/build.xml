@@ -56,18 +56,8 @@ end
 		<echo file="${debuggerFile}" append="true" message="${header}" />
 	</target>
 
-	<!--Find a path from a lua module name -->
-	<target name="findPath">
-		<script language="javascript">
-		    var module = project.getProperty("module");
-		    project.setProperty("path", module.replace(".", "/") + ".lua");
-		</script>
-	</target>
-	
 	<!--Append a module in the file -->
-	<target name="appendModule" depends="findPath">
-		<antcall target="findPath" />
-
+	<target name="appendModule">
 		<loadfile property="fileContent" srcFile="${antFileFolder}/${path}" />
 		<echo file="${debuggerFile}" append="true" message="${moduleheaderstart}${module}" />
 		<echo file="${debuggerFile}" append="true" message="${moduleheadermidle}${module}" />
@@ -78,9 +68,7 @@ end
 	</target>
 
 	<!--Append the main in the file -->
-	<target name="appendMain" depends="findPath">
-		<antcall target="findPath" />
-
+	<target name="appendMain">
 		<loadfile property="fileContent" srcFile="${antFileFolder}/${path}" />
 		<echo file="${debuggerFile}" append="true" message="${mainheader}" />
 		<echo file="${debuggerFile}" append="true" message="${fileContent}" />
@@ -94,37 +82,48 @@ end
 		
 		<antcall target="appendModule">
 			<param name="module" value="debugger.transport.apr" />
+			<param name="path" value="debugger/transport/apr.lua" />
 		</antcall>
 		<antcall target="appendModule">
 			<param name="module" value="debugger.transport.luasocket" />
+			<param name="path" value="debugger/transport/luasocket.lua" />
 		</antcall>
 		<antcall target="appendModule">
 			<param name="module" value="debugger.transport.luasocket_sched" />
+			<param name="path" value="debugger/transport/luasocket_sched.lua" />
 		</antcall>
 		<antcall target="appendModule">
 			<param name="module" value="debugger.commands" />
+			<param name="path" value="debugger/commands.lua" />
 		</antcall>
 		<antcall target="appendModule">
 			<param name="module" value="debugger.context" />
+			<param name="path" value="debugger/context.lua" />
 		</antcall>
 		<antcall target="appendModule">
 			<param name="module" value="debugger.dbgp" />
+			<param name="path" value="debugger/dbgp.lua" />
 		</antcall>
 		<antcall target="appendModule">
 			<param name="module" value="debugger.introspection" />
+			<param name="path" value="debugger/introspection.lua" />
 		</antcall>
 		<antcall target="appendModule">
 			<param name="module" value="debugger.platform" />
+			<param name="path" value="debugger/platform.lua" />
 		</antcall>
 		<antcall target="appendModule">
 			<param name="module" value="debugger.util" />
+			<param name="path" value="debugger/util.lua" />
 		</antcall>
 		<antcall target="appendModule">
 			<param name="module" value="debugger.url" />
+			<param name="path" value="debugger/url.lua" />
 		</antcall>
 
 		<antcall target="appendMain">
 			<param name="module" value="debugger.init" />
+			<param name="path" value="debugger/init.lua" />
 		</antcall>
 	</target>
 

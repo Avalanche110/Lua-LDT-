@@ -22,6 +22,9 @@ public final class LuaWordFinder {
 	}
 
 	public static IRegion findWord(IDocument document, int offset) {
+		if (document == null || offset < 0 || offset > document.getLength()) {
+			return null;
+		}
 		int start = -2;
 		int end = -1;
 

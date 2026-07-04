@@ -97,6 +97,10 @@ public final class LuaASTUtils {
 	};
 
 	public static Item getClosestLocalVar(final LuaSourceRoot luaSourceRoot, final String identifierName, final int position) {
+		if (luaSourceRoot == null || identifierName == null || luaSourceRoot.getInternalContent() == null
+				|| luaSourceRoot.getInternalContent().getContent() == null) {
+			return null;
+		}
 		// traverse the root block on the file with this visitor
 		try {
 			ClosestItemVisitor closestItemVisitor = new ClosestItemVisitor(position, identifierName);
@@ -135,6 +139,9 @@ public final class LuaASTUtils {
 
 	public static TypeResolution resolveType(ISourceModule sourceModule, InternalTypeRef internalTypeRef) {
 		LuaSourceRoot luaSourceRoot = LuaASTModelUtils.getLuaSourceRoot(sourceModule);
+		if (luaSourceRoot == null || luaSourceRoot.getFileapi() == null) {
+			return null;
+		}
 		TypeDef typeDef = luaSourceRoot.getFileapi().getTypes().get(internalTypeRef.getTypeName());
 		return new TypeResolution(sourceModule, typeDef);
 	}
@@ -144,6 +151,9 @@ public final class LuaASTUtils {
 		if (externalSourceModule == null)
 			return null;
 		LuaSourceRoot luaSourceRoot = LuaASTModelUtils.getLuaSourceRoot(externalSourceModule);
+		if (luaSourceRoot == null || luaSourceRoot.getFileapi() == null) {
+			return null;
+		}
 		TypeDef typeDef = luaSourceRoot.getFileapi().getTypes().get(externalTypeRef.getTypeName());
 		return new TypeResolution(externalSourceModule, typeDef);
 	}
@@ -261,6 +271,9 @@ public final class LuaASTUtils {
 	public static Collection<Item> getLocalVars(LuaSourceRoot luaSourceRoot, final int offset, final String start) {
 		// the localVars collected, indexed by var name;
 		final Map<String, Item> collectedLocalVars = new HashMap<String, Item>();
+		if (luaSourceRoot == null || luaSourceRoot.getInternalContent() == null || luaSourceRoot.getInternalContent().getContent() == null) {
+			return collectedLocalVars.values();
+		}
 
 		// the visitor which will collect local vars and store it in the map.
 		ASTVisitor localvarCollector = new ASTVisitor() {
@@ -307,6 +320,9 @@ public final class LuaASTUtils {
 	}
 
 	public static LuaExpression getLuaExpressionAt(LuaSourceRoot luaSourceRoot, final int startOffset, final int endOffset) {
+		if (luaSourceRoot == null || luaSourceRoot.getInternalContent() == null || luaSourceRoot.getInternalContent().getContent() == null) {
+			return null;
+		}
 		// traverse the root block on the file with this visitor
 		try {
 			MatchNodeVisitor matchNodeVisitor = new MatchNodeVisitor(startOffset, endOffset, LuaExpression.class);
@@ -390,7 +406,7 @@ public final class LuaASTUtils {
 		if (preloadedSourceModule != null) {
 			// get lua source root
 			LuaSourceRoot preloadedLuaSourceRoot = LuaASTModelUtils.getLuaSourceRoot(preloadedSourceModule);
-			if (preloadedLuaSourceRoot != null) {
+			if (preloadedLuaSourceRoot != null && preloadedLuaSourceRoot.getFileapi() != null) {
 
 				// global var which start with 'start'
 				for (Item globalvar : preloadedLuaSourceRoot.getFileapi().getGlobalvars().values()) {
@@ -403,7 +419,7 @@ public final class LuaASTUtils {
 		// global vars defined in current module.
 		// ----------------------------------------
 		LuaSourceRoot currentluaSourceRoot = LuaASTModelUtils.getLuaSourceRoot(sourceModule);
-		if (currentluaSourceRoot != null) {
+		if (currentluaSourceRoot != null && currentluaSourceRoot.getFileapi() != null) {
 			// global var which start with 'start'
 			for (Item globalvar : currentluaSourceRoot.getFileapi().getGlobalvars().values()) {
 				if (start == null || start.isEmpty() || globalvar.getName().toLowerCase().startsWith(start.toLowerCase()))
@@ -440,6 +456,9 @@ public final class LuaASTUtils {
 			return null;
 
 		// get a global var with this name
+		if (preloadedLuaSourceRoot.getFileapi() == null) {
+			return null;
+		}
 		Item item = preloadedLuaSourceRoot.getFileapi().getGlobalvars().get(varname);
 		if (item == null)
 			return null;
@@ -454,6 +473,9 @@ public final class LuaASTUtils {
 			return null;
 
 		// get a global var with this name
+		if (luaSourceRoot.getFileapi() == null) {
+			return null;
+		}
 		Item item = luaSourceRoot.getFileapi().getGlobalvars().get(varname);
 		if (item == null)
 			return null;

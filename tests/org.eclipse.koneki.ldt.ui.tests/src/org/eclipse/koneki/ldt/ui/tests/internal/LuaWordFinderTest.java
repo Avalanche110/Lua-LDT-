@@ -106,4 +106,13 @@ public class LuaWordFinderTest extends TestCase {
 		assertEquals(3, region.getLength());
 	}
 
+	@Test
+	public void testInvalidInputReturnsNull() {
+		IDocument doc = new Document("foo"); //$NON-NLS-1$
+
+		assertNull(LuaWordFinder.findWord(null, 0));
+		assertNull(LuaWordFinder.findWord(doc, -1));
+		assertNull(LuaWordFinder.findWord(doc, doc.getLength() + 1));
+	}
+
 }

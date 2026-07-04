@@ -13,13 +13,17 @@ package org.eclipse.koneki.ldt.metalua.tests.internal.cases;
 
 import java.io.File;
 import java.io.FileInputStream;
+import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStreamWriter;
+import java.io.Writer;
 import java.net.URL;
 
 import junit.framework.TestCase;
 
 import org.eclipse.core.runtime.FileLocator;
 import org.eclipse.core.runtime.Platform;
+import org.eclipse.koneki.ldt.metalua.AbstractMetaLuaModule;
 import org.eclipse.koneki.ldt.metalua.internal.Metalua;
 import org.eclipse.koneki.ldt.metalua.tests.AllMetaluaTests;
 import org.eclipse.osgi.util.NLS;
@@ -47,6 +51,14 @@ public class TestMetalua extends TestCase {
 			this.state = Metalua.newState();
 		} catch (LuaException e) {
 			assert false : "Unable to load Metalua " + e.getMessage(); //$NON-NLS-1$
+		}
+	}
+
+	@Override
+	protected void tearDown() {
+		if (state != null) {
+			state.close();
+			state = null;
 		}
 	}
 
@@ -145,6 +157,46 @@ public class TestMetalua extends TestCase {
 		assertTrue("Metalua sources path does not redirect to directory.", directory.isDirectory());//$NON-NLS-1$
 	}
 
+	public void testCompileMetaluaFileSkipsCurrentBytecode() throws IOException {
+		final File folder = createTempDirectory("currentBytecode"); //$NON-NLS-1$
+		try {
+			final File source = new File(folder, "module.mlua"); //$NON-NLS-1$
+			final File bytecode = new File(folder, "module.luac"); //$NON-NLS-1$
+			writeFile(source, "this is intentionally invalid metalua"); //$NON-NLS-1$
+			writeFile(bytecode, "existing bytecode"); //$NON-NLS-1$
+			final long now = System.currentTimeMillis();
+			assertTrue(source.setLastModified(now - 2000));
+			assertTrue(bytecode.setLastModified(now));
+
+			AbstractMetaLuaModule.compileMetaluaFile(null, folder, source.getName());
+
+			assertTrue(bytecode.lastModified() >= source.lastModified());
+			assertEquals("existing bytecode", readFile(bytecode)); //$NON-NLS-1$
+		} finally {
+			delete(folder);
+		}
+	}
+
+	public void testCompileMetaluaFileKeepsExistingBytecodeOnFailure() throws IOException {
+		final File folder = createTempDirectory("fallbackBytecode"); //$NON-NLS-1$
+		try {
+			final File source = new File(folder, "module.mlua"); //$NON-NLS-1$
+			final File bytecode = new File(folder, "module.luac"); //$NON-NLS-1$
+			writeFile(bytecode, "usable old bytecode"); //$NON-NLS-1$
+			writeFile(source, "this is not valid metalua"); //$NON-NLS-1$
+			final long now = System.currentTimeMillis();
+			assertTrue(bytecode.setLastModified(now - 2000));
+			assertTrue(source.setLastModified(now));
+
+			AbstractMetaLuaModule.compileMetaluaFile(state, folder, source.getName());
+
+			assertTrue(bytecode.isFile());
+			assertEquals("usable old bytecode", readFile(bytecode)); //$NON-NLS-1$
+		} finally {
+			delete(folder);
+		}
+	}
+
 	/** Ensure access to portable file locations */
 	private String path(final String uri) throws IOException {
 
@@ -155,5 +207,59 @@ public class TestMetalua extends TestCase {
 		else
 			fail(NLS.bind("Unable to find {0}.", uri)); ////$NON-NLS-1$
 		return sourcePath.toString();
+	}
+
+	private File createTempDirectory(final String name) throws IOException {
+		final File directory = File.createTempFile(name, ".tmp"); //$NON-NLS-1$
+		if (!directory.delete())
+			fail(NLS.bind("Unable to delete temporary file {0}.", directory)); //$NON-NLS-1$
+		if (!directory.mkdir())
+			fail(NLS.bind("Unable to create temporary directory {0}.", directory)); //$NON-NLS-1$
+		return directory;
+	}
+
+	private void writeFile(final File file, final String content) throws IOException {
+		Writer writer = null;
+		try {
+			writer = new OutputStreamWriter(new FileOutputStream(file), "UTF-8"); //$NON-NLS-1$
+			writer.write(content);
+		} finally {
+			if (writer != null)
+				writer.close();
+		}
+	}
+
+	private String readFile(final File file) throws IOException {
+		FileInputStream stream = null;
+		try {
+			stream = new FileInputStream(file);
+			final byte[] bytes = new byte[(int) file.length()];
+			int offset = 0;
+			while (offset < bytes.length) {
+				final int count = stream.read(bytes, offset, bytes.length - offset);
+				if (count < 0)
+					break;
+				offset += count;
+			}
+			return new String(bytes, "UTF-8"); //$NON-NLS-1$
+		} finally {
+			if (stream != null)
+				stream.close();
+		}
+	}
+
+	private void delete(final File file) {
+		if (file == null || !file.exists())
+			return;
+		if (file.isDirectory()) {
+			final File[] children = file.listFiles();
+			if (children != null) {
+				for (int i = 0; i < children.length; i++) {
+					delete(children[i]);
+				}
+			}
+		}
+		if (!file.delete())
+			file.deleteOnExit();
 	}
 }

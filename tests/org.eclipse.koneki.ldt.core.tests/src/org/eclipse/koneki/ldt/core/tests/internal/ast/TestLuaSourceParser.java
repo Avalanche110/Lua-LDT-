@@ -20,8 +20,12 @@ package org.eclipse.koneki.ldt.core.tests.internal.ast;
 import junit.framework.TestCase;
 
 import org.eclipse.dltk.ast.declarations.ModuleDeclaration;
+import org.eclipse.dltk.ast.parser.IModuleDeclaration;
+import org.eclipse.dltk.compiler.env.IModuleSource;
 import org.eclipse.dltk.compiler.env.ModuleSource;
 import org.eclipse.dltk.compiler.problem.IProblemReporter;
+import org.eclipse.dltk.core.IModelElement;
+import org.eclipse.koneki.ldt.core.internal.ast.models.common.LuaSourceRoot;
 import org.eclipse.koneki.ldt.core.internal.ast.parser.LuaSourceParserFactory;
 import org.eclipse.koneki.ldt.core.tests.internal.ast.utils.DummyReporter;
 
@@ -64,5 +68,45 @@ public class TestLuaSourceParser extends TestCase {
 		ModuleSource source = new ModuleSource(fileName, "var = 1 + 2 * 3"); //$NON-NLS-1$
 		ModuleDeclaration module = (ModuleDeclaration) new LuaSourceParserFactory().createSourceParser().parse(source, this.reporter);
 		assertFalse("Valid code provides empty AST", module.isEmpty());//$NON-NLS-1$
+	}
+
+	public void testNullInputProducesErrorModule() {
+		LuaSourceRoot module = (LuaSourceRoot) new LuaSourceParserFactory().createSourceParser().parse(null, this.reporter);
+
+		assertNotNull(module);
+		assertTrue(module.hasError());
+	}
+
+	public void testNullSourceContentsProducesErrorModule() {
+		LuaSourceRoot module = (LuaSourceRoot) new LuaSourceParserFactory().createSourceParser().parse(new NullContentsModuleSource(),
+				this.reporter);
+
+		assertNotNull(module);
+		assertTrue(module.hasError());
+	}
+
+	public void testSyntaxErrorWithoutReporterDoesNotThrow() {
+		IModuleDeclaration module = new LuaSourceParserFactory().createSourceParser().parse(new ModuleSource(fileName, "local value ="), null); //$NON-NLS-1$
+
+		assertNotNull(module);
+		assertTrue(((LuaSourceRoot) module).hasError());
+	}
+
+	private static class NullContentsModuleSource implements IModuleSource {
+		public String getFileName() {
+			return "null-contents.lua"; //$NON-NLS-1$
+		}
+
+		public String getSourceContents() {
+			return null;
+		}
+
+		public char[] getContentsAsCharArray() {
+			return null;
+		}
+
+		public IModelElement getModelElement() {
+			return null;
+		}
 	}
 }

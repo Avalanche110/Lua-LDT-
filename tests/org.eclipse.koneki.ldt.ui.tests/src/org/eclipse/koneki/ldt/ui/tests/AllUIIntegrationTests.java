@@ -17,6 +17,10 @@ import junit.framework.TestSuite;
 
 import org.eclipse.koneki.ldt.ui.tests.internal.LuaWordFinderTest;
 import org.eclipse.koneki.ldt.ui.tests.internal.autoedit.LuaDocumentorCommentAutoEditStrategyTest;
+import org.eclipse.koneki.ldt.ui.tests.internal.editor.LuaCompletionEngineTest;
+import org.eclipse.koneki.ldt.ui.tests.internal.editor.LuaCodeFoldingBlockProviderTest;
+import org.eclipse.koneki.ldt.ui.tests.internal.editor.LuaEditorTextHelperStabilityTest;
+import org.eclipse.koneki.ldt.ui.tests.internal.editor.LuaSemanticUpdateWorkerTest;
 import org.eclipse.koneki.ldt.ui.tests.internal.rules.LuaDocMultLineCommentTest;
 import org.eclipse.koneki.ldt.ui.tests.internal.rules.LuaDocSingleCommentSeriesRuleTest;
 import org.eclipse.koneki.ldt.ui.tests.internal.rules.LuaMultLineCommentRuleTest;
@@ -43,6 +47,10 @@ public class AllUIIntegrationTests extends TestCase {
 		suite.addTest(new JUnit4TestAdapter(LuaDocSingleCommentSeriesRuleTest.class));
 
 		suite.addTest(new JUnit4TestAdapter(LuaDocumentorCommentAutoEditStrategyTest.class));
+		suite.addTest(new JUnit4TestAdapter(LuaCompletionEngineTest.class));
+		suite.addTest(new JUnit4TestAdapter(LuaCodeFoldingBlockProviderTest.class));
+		suite.addTest(new JUnit4TestAdapter(LuaSemanticUpdateWorkerTest.class));
+		suite.addTest(new JUnit4TestAdapter(LuaEditorTextHelperStabilityTest.class));
 		suite.addTest(new JUnit4TestAdapter(LuaWordFinderTest.class));
 		return suite;
 	}

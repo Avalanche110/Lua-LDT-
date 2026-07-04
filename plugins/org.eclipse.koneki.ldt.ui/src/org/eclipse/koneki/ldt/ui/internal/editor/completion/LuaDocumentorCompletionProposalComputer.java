@@ -49,6 +49,10 @@ public class LuaDocumentorCompletionProposalComputer implements IScriptCompletio
 	}
 
 	public List<ICompletionProposal> computeCompletionProposals(ContentAssistInvocationContext context, IProgressMonitor monitor) {
+		if (context == null || context.getDocument() == null || context.getInvocationOffset() < 0
+				|| context.getInvocationOffset() > context.getDocument().getLength()) {
+			return Collections.emptyList();
+		}
 		IDocument document = context.getDocument();
 		try {
 
@@ -111,6 +115,8 @@ public class LuaDocumentorCompletionProposalComputer implements IScriptCompletio
 
 		} catch (BadLocationException e) {
 			Activator.logError("Compute completion proposal error", e); //$NON-NLS-1$
+		} catch (RuntimeException e) {
+			Activator.logWarning("Compute completion proposal failed", e); //$NON-NLS-1$
 		}
 		return Collections.emptyList();
 	}
@@ -137,9 +143,14 @@ public class LuaDocumentorCompletionProposalComputer implements IScriptCompletio
 			final boolean nothingAfterOnTheLine, boolean tagFollowedByWhitespace) {
 		// retrieve templates proposals
 		final List<ICompletionProposal> proposals = new ArrayList<ICompletionProposal>();
-		final LuaDocumentorTemplateCompletionProcessor processor = new LuaDocumentorTemplateCompletionProcessor(
-				(ScriptContentAssistInvocationContext) context);
-		Collections.addAll(proposals, processor.computeCompletionProposals(context.getViewer(), context.getInvocationOffset()));
+		if (context instanceof ScriptContentAssistInvocationContext && context.getViewer() != null) {
+			final LuaDocumentorTemplateCompletionProcessor processor = new LuaDocumentorTemplateCompletionProcessor(
+					(ScriptContentAssistInvocationContext) context);
+			final ICompletionProposal[] templateProposals = processor.computeCompletionProposals(context.getViewer(), context.getInvocationOffset());
+			if (templateProposals != null) {
+				Collections.addAll(proposals, templateProposals);
+			}
+		}
 
 		// retrieve tags
 		final Set<String> tags = new HashSet<String>();

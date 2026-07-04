@@ -22,6 +22,8 @@ import org.eclipse.jface.preference.IPreferenceStore;
 import org.eclipse.koneki.ldt.core.internal.ast.models.common.LuaASTNode;
 import org.eclipse.koneki.ldt.core.internal.ast.models.common.LuaSourceRoot;
 import org.eclipse.koneki.ldt.core.internal.ast.models.file.Block;
+import org.eclipse.koneki.ldt.core.internal.ast.models.file.LuaInternalContent;
+import org.eclipse.koneki.ldt.ui.internal.Activator;
 
 public class LuaCodeFoldingBlockProvider extends ASTVisitor implements IFoldingBlockProvider {
 
@@ -60,13 +62,33 @@ public class LuaCodeFoldingBlockProvider extends ASTVisitor implements IFoldingB
 	 */
 	@Override
 	public void computeFoldableBlocks(IFoldingContent content) {
-		if (content.getModelElement() instanceof ISourceModule) {
+		if (content == null || requestor == null || !(content.getModelElement() instanceof ISourceModule)) {
+			return;
+		}
+
+		try {
 			IModuleDeclaration declaration = SourceParserUtil.parse((ISourceModule) content.getModelElement(), null);
-			for (LuaASTNode node : ((LuaSourceRoot) declaration).getInternalContent().getContent().getContent()) {
+			if (!(declaration instanceof LuaSourceRoot)) {
+				return;
+			}
+
+			LuaSourceRoot luaSourceRoot = (LuaSourceRoot) declaration;
+			if (luaSourceRoot.hasError()) {
+				return;
+			}
+
+			LuaInternalContent internalContent = luaSourceRoot.getInternalContent();
+			if (internalContent == null || internalContent.getContent() == null || internalContent.getContent().getContent() == null) {
+				return;
+			}
+
+			for (LuaASTNode node : internalContent.getContent().getContent()) {
 				if (node instanceof Block) {
 					requestor.acceptBlock(node.sourceStart(), node.sourceEnd(), LuaFoldingBlockKind.COMMENT, null, fCollapseBlocks);
 				}
 			}
+		} catch (RuntimeException e) {
+			Activator.logWarning("Unable to compute Lua folding blocks.", e); //$NON-NLS-1$
 		}
 	}
 }

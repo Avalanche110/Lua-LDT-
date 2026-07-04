@@ -41,6 +41,9 @@ public class LuaCompletionEngine extends ScriptCompletionEngine {
 
 	@Override
 	public void complete(IModuleSource module, int position, int k) {
+		if (module == null || requestor == null)
+			return;
+
 		// extract source module
 		final IModelElement modelElement = module.getModelElement();
 		if (!(modelElement instanceof ISourceModule)) {
@@ -48,15 +51,20 @@ public class LuaCompletionEngine extends ScriptCompletionEngine {
 			return;
 		}
 		ISourceModule sourceModule = (ISourceModule) modelElement;
+		String sourceContents = module.getSourceContents();
+		if (sourceContents == null || position < 0 || position > sourceContents.length())
+			return;
 
 		// Retrieve start position of word current user is typing
-		String start = getWordStarting(module.getSourceContents(), position);
+		String start = getWordStarting(sourceContents, position);
 
 		this.requestor.beginReporting();
 		if (start.contains(".") || start.contains(":")) { //$NON-NLS-1$//$NON-NLS-2$
 			// Select between module fields if completion is asked after a module reference
 			final List<String> ids = new ArrayList<String>();
 			Character lastOperator = getExpressionIdentifiers(start, ids);
+			if (lastOperator == null)
+				return;
 			addFields(sourceModule, ids, position, lastOperator, start);
 		} else {
 			// Search local declaration in AST
@@ -121,7 +129,10 @@ public class LuaCompletionEngine extends ScriptCompletionEngine {
 		// we support only Identifier root for now.
 		final String rootIdentifierName = ids.get(0);
 		final LuaSourceRoot luaSourceRoot = LuaASTModelUtils.getLuaSourceRoot(initialSourceModule);
-		Item rootItem = LuaASTUtils.getClosestLocalVar(luaSourceRoot, rootIdentifierName, position - start.length());
+		Item rootItem = null;
+		if (luaSourceRoot != null) {
+			rootItem = LuaASTUtils.getClosestLocalVar(luaSourceRoot, rootIdentifierName, position - start.length());
+		}
 		ISourceModule itemSourceModule = initialSourceModule;
 		if (rootItem == null) {
 			// try to find a global
@@ -163,6 +174,9 @@ public class LuaCompletionEngine extends ScriptCompletionEngine {
 		// get all the field of the complete index
 		try {
 			IType iType = LuaASTModelUtils.getIType(currentSourceModule, currentRecordTypeDef);
+			if (iType == null) {
+				return;
+			}
 			IModelElement[] moduleFields = iType.getChildren();
 			// get field name
 			final String fieldName = ids.get(ids.size() - 1);
@@ -184,7 +198,7 @@ public class LuaCompletionEngine extends ScriptCompletionEngine {
 	// I'm unable to handle spaces in composed identifiers like 'someTable . someField'
 	private String getWordStarting(final String content, final int position) {
 		// manage inconsistent parameters
-		if (position <= 0 || position > content.length())
+		if (content == null || position <= 0 || position > content.length())
 			return Util.EMPTY_STRING;
 
 		// search the begin on the string sequence to autocomplete
